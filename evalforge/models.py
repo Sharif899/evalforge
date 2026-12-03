@@ -120,6 +120,7 @@ def groq_client(model: str = "openai/gpt-oss-120b") -> _HttpChatClient:
 MODELS = {
     "gemini-3.5-flash-lite": gemini_client,
     "openai/gpt-oss-120b": groq_client,
+    "openai/gpt-oss-20b": groq_client,
 }
 
 
