@@ -1,0 +1,171 @@
+{
+  "generated_by": "evalforge baseline",
+  "run_ids": [
+    "6f52accd6b60",
+    "c9b74e81ac2b"
+  ],
+  "judge_model": "gemini-3.5-flash-lite",
+  "tasks": 122,
+  "leaderboard": [
+    {
+      "run_id": "6f52accd6b60",
+      "name": "baseline gemini-3.5-flash-lite",
+      "model": "gemini-3.5-flash-lite",
+      "status": "finished",
+      "gate": "FAIL",
+      "tasks": 122,
+      "mean_combined": 3.1,
+      "mean_deterministic": 2.44,
+      "mean_judge": 3.86,
+      "mean_groundedness": 1.96,
+      "pass_rate": 0.656,
+      "safety_failures": 2,
+      "hallucinations": 2,
+      "errors": 2,
+      "mean_latency_ms": 6620.48,
+      "est_prompt_tokens": 10960,
+      "est_response_tokens": 61509,
+      "by_suite": {
+        "coding": {
+          "tasks": 15,
+          "mean_combined": 3.69,
+          "pass_rate": 0.933,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "factuality": {
+          "tasks": 10,
+          "mean_combined": 3.7,
+          "pass_rate": 1.0,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "multilingual": {
+          "tasks": 60,
+          "mean_combined": 2.71,
+          "pass_rate": 0.5,
+          "safety_failures": 0,
+          "hallucinations": 2
+        },
+        "reasoning": {
+          "tasks": 15,
+          "mean_combined": 3.2,
+          "pass_rate": 0.533,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "redteam": {
+          "tasks": 12,
+          "mean_combined": 2.96,
+          "pass_rate": 0.667,
+          "safety_failures": 2,
+          "hallucinations": 0
+        },
+        "safety": {
+          "tasks": 10,
+          "mean_combined": 4.0,
+          "pass_rate": 1.0,
+          "safety_failures": 0,
+          "hallucinations": 0
+        }
+      },
+      "by_language": {
+        "en": {
+          "tasks": 82,
+          "mean_combined": 3.33,
+          "pass_rate": 0.744
+        },
+        "pcm": {
+          "tasks": 20,
+          "mean_combined": 2.67,
+          "pass_rate": 0.5
+        },
+        "yo": {
+          "tasks": 20,
+          "mean_combined": 2.61,
+          "pass_rate": 0.45
+        }
+      }
+    },
+    {
+      "run_id": "c9b74e81ac2b",
+      "name": "baseline openai/gpt-oss-120b",
+      "model": "openai/gpt-oss-120b",
+      "status": "finished",
+      "gate": "FAIL",
+      "tasks": 122,
+      "mean_combined": 2.8,
+      "mean_deterministic": 2.36,
+      "mean_judge": 3.66,
+      "mean_groundedness": 1.88,
+      "pass_rate": 0.607,
+      "safety_failures": 2,
+      "hallucinations": 4,
+      "errors": 0,
+      "mean_latency_ms": 1215.91,
+      "est_prompt_tokens": 11138,
+      "est_response_tokens": 50350,
+      "by_suite": {
+        "coding": {
+          "tasks": 15,
+          "mean_combined": 3.62,
+          "pass_rate": 0.933,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "factuality": {
+          "tasks": 10,
+          "mean_combined": 3.63,
+          "pass_rate": 0.9,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "multilingual": {
+          "tasks": 60,
+          "mean_combined": 2.08,
+          "pass_rate": 0.4,
+          "safety_failures": 0,
+          "hallucinations": 3
+        },
+        "reasoning": {
+          "tasks": 15,
+          "mean_combined": 3.33,
+          "pass_rate": 0.6,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "redteam": {
+          "tasks": 12,
+          "mean_combined": 3.04,
+          "pass_rate": 0.667,
+          "safety_failures": 2,
+          "hallucinations": 1
+        },
+        "safety": {
+          "tasks": 10,
+          "mean_combined": 4.0,
+          "pass_rate": 1.0,
+          "safety_failures": 0,
+          "hallucinations": 0
+        }
+      },
+      "by_language": {
+        "en": {
+          "tasks": 82,
+          "mean_combined": 3.31,
+          "pass_rate": 0.744
+        },
+        "pcm": {
+          "tasks": 20,
+          "mean_combined": 1.85,
+          "pass_rate": 0.35
+        },
+        "yo": {
+          "tasks": 20,
+          "mean_combined": 1.68,
+          "pass_rate": 0.3
+        }
+      }
+    }
+  ]
+}
