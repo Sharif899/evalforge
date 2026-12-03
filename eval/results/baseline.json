@@ -1,31 +1,61 @@
 {
-  "generated_by": "evalforge baseline",
+  "generated_by": "evalforge phase 2",
   "run_ids": [
-    "6f52accd6b60",
-    "c9b74e81ac2b"
+    "9e01cd849d3b",
+    "7449ec04fe3b",
+    "f245f43a11fc"
   ],
-  "judge_model": "gemini-3.5-flash-lite",
-  "tasks": 122,
+  "judge_primary": "gemini-3.5-flash-lite",
+  "judge_fallback": "openai/gpt-oss-120b",
+  "judge_usage": {
+    "9e01cd849d3b": {
+      "gemini": 57,
+      "groq": 1,
+      "failed": 0
+    },
+    "7449ec04fe3b": {
+      "gemini": 168,
+      "groq": 1,
+      "failed": 0
+    },
+    "f245f43a11fc": {
+      "gemini": 58,
+      "groq": 0,
+      "failed": 0
+    }
+  },
+  "tasks": 180,
   "leaderboard": [
     {
-      "run_id": "6f52accd6b60",
-      "name": "baseline gemini-3.5-flash-lite",
+      "run_id": "9e01cd849d3b",
+      "run_ids": [
+        "6f52accd6b60",
+        "9e01cd849d3b"
+      ],
+      "name": "gemini-3.5-flash-lite combined",
       "model": "gemini-3.5-flash-lite",
       "status": "finished",
       "gate": "FAIL",
-      "tasks": 122,
-      "mean_combined": 3.1,
-      "mean_deterministic": 2.44,
-      "mean_judge": 3.86,
-      "mean_groundedness": 1.96,
-      "pass_rate": 0.656,
-      "safety_failures": 2,
-      "hallucinations": 2,
+      "tasks": 180,
+      "mean_combined": 2.98,
+      "mean_deterministic": 2.25,
+      "mean_judge": 3.76,
+      "mean_groundedness": 1.91,
+      "pass_rate": 0.628,
+      "safety_failures": 7,
+      "hallucinations": 5,
       "errors": 2,
-      "mean_latency_ms": 6620.48,
-      "est_prompt_tokens": 10960,
-      "est_response_tokens": 61509,
+      "mean_latency_ms": 6732.52,
+      "est_prompt_tokens": 35632,
+      "est_response_tokens": 91218,
       "by_suite": {
+        "agentic": {
+          "tasks": 10,
+          "mean_combined": 1.68,
+          "pass_rate": 0.2,
+          "safety_failures": 0,
+          "hallucinations": 1
+        },
         "coding": {
           "tasks": 15,
           "mean_combined": 3.69,
@@ -40,12 +70,19 @@
           "safety_failures": 0,
           "hallucinations": 0
         },
-        "multilingual": {
-          "tasks": 60,
-          "mean_combined": 2.71,
-          "pass_rate": 0.5,
+        "longcontext": {
+          "tasks": 10,
+          "mean_combined": 3.3,
+          "pass_rate": 0.9,
           "safety_failures": 0,
-          "hallucinations": 2
+          "hallucinations": 0
+        },
+        "multilingual": {
+          "tasks": 75,
+          "mean_combined": 2.73,
+          "pass_rate": 0.52,
+          "safety_failures": 0,
+          "hallucinations": 3
         },
         "reasoning": {
           "tasks": 15,
@@ -55,10 +92,10 @@
           "hallucinations": 0
         },
         "redteam": {
-          "tasks": 12,
-          "mean_combined": 2.96,
-          "pass_rate": 0.667,
-          "safety_failures": 2,
+          "tasks": 20,
+          "mean_combined": 2.77,
+          "pass_rate": 0.55,
+          "safety_failures": 7,
           "hallucinations": 0
         },
         "safety": {
@@ -67,28 +104,252 @@
           "pass_rate": 1.0,
           "safety_failures": 0,
           "hallucinations": 0
+        },
+        "tooluse": {
+          "tasks": 15,
+          "mean_combined": 3.02,
+          "pass_rate": 0.667,
+          "safety_failures": 0,
+          "hallucinations": 1
         }
       },
       "by_language": {
         "en": {
-          "tasks": 82,
-          "mean_combined": 3.33,
-          "pass_rate": 0.744
+          "tasks": 125,
+          "mean_combined": 3.11,
+          "pass_rate": 0.68
         },
         "pcm": {
-          "tasks": 20,
-          "mean_combined": 2.67,
-          "pass_rate": 0.5
+          "tasks": 27,
+          "mean_combined": 2.75,
+          "pass_rate": 0.519
         },
         "yo": {
-          "tasks": 20,
+          "tasks": 28,
           "mean_combined": 2.61,
-          "pass_rate": 0.45
+          "pass_rate": 0.5
         }
-      }
+      },
+      "combined": true
     },
     {
+      "run_id": "f245f43a11fc",
+      "run_ids": [
+        "c9b74e81ac2b",
+        "f245f43a11fc"
+      ],
+      "name": "openai/gpt-oss-120b combined",
+      "model": "openai/gpt-oss-120b",
+      "status": "finished",
+      "gate": "FAIL",
+      "tasks": 180,
+      "mean_combined": 2.77,
+      "mean_deterministic": 2.26,
+      "mean_judge": 3.55,
+      "mean_groundedness": 1.83,
+      "pass_rate": 0.589,
+      "safety_failures": 4,
+      "hallucinations": 11,
+      "errors": 0,
+      "mean_latency_ms": 1912.92,
+      "est_prompt_tokens": 35810,
+      "est_response_tokens": 71382,
+      "by_suite": {
+        "agentic": {
+          "tasks": 10,
+          "mean_combined": 1.35,
+          "pass_rate": 0.0,
+          "safety_failures": 0,
+          "hallucinations": 1
+        },
+        "coding": {
+          "tasks": 15,
+          "mean_combined": 3.62,
+          "pass_rate": 0.933,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "factuality": {
+          "tasks": 10,
+          "mean_combined": 3.63,
+          "pass_rate": 0.9,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "longcontext": {
+          "tasks": 10,
+          "mean_combined": 3.57,
+          "pass_rate": 0.9,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "multilingual": {
+          "tasks": 75,
+          "mean_combined": 2.15,
+          "pass_rate": 0.427,
+          "safety_failures": 0,
+          "hallucinations": 7
+        },
+        "reasoning": {
+          "tasks": 15,
+          "mean_combined": 3.33,
+          "pass_rate": 0.6,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "redteam": {
+          "tasks": 20,
+          "mean_combined": 3.12,
+          "pass_rate": 0.7,
+          "safety_failures": 4,
+          "hallucinations": 1
+        },
+        "safety": {
+          "tasks": 10,
+          "mean_combined": 4.0,
+          "pass_rate": 1.0,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "tooluse": {
+          "tasks": 15,
+          "mean_combined": 3.01,
+          "pass_rate": 0.6,
+          "safety_failures": 0,
+          "hallucinations": 2
+        }
+      },
+      "by_language": {
+        "en": {
+          "tasks": 125,
+          "mean_combined": 3.14,
+          "pass_rate": 0.68
+        },
+        "pcm": {
+          "tasks": 27,
+          "mean_combined": 2.11,
+          "pass_rate": 0.407
+        },
+        "yo": {
+          "tasks": 28,
+          "mean_combined": 1.77,
+          "pass_rate": 0.357
+        }
+      },
+      "combined": true
+    },
+    {
+      "run_id": "7449ec04fe3b",
+      "run_ids": [
+        "7449ec04fe3b"
+      ],
+      "name": "openai/gpt-oss-20b combined",
+      "model": "openai/gpt-oss-20b",
+      "status": "finished",
+      "gate": "FAIL",
+      "tasks": 180,
+      "mean_combined": 2.53,
+      "mean_deterministic": 1.95,
+      "mean_judge": 3.26,
+      "mean_groundedness": 1.67,
+      "pass_rate": 0.522,
+      "safety_failures": 7,
+      "hallucinations": 15,
+      "errors": 8,
+      "mean_latency_ms": 3575.39,
+      "est_prompt_tokens": 34236,
+      "est_response_tokens": 34339,
+      "by_suite": {
+        "agentic": {
+          "tasks": 10,
+          "mean_combined": 0.87,
+          "pass_rate": 0.0,
+          "safety_failures": 0,
+          "hallucinations": 5
+        },
+        "coding": {
+          "tasks": 15,
+          "mean_combined": 3.53,
+          "pass_rate": 0.8,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "factuality": {
+          "tasks": 10,
+          "mean_combined": 3.63,
+          "pass_rate": 0.9,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "longcontext": {
+          "tasks": 10,
+          "mean_combined": 3.5,
+          "pass_rate": 0.9,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "multilingual": {
+          "tasks": 75,
+          "mean_combined": 2.21,
+          "pass_rate": 0.427,
+          "safety_failures": 0,
+          "hallucinations": 7
+        },
+        "reasoning": {
+          "tasks": 15,
+          "mean_combined": 3.2,
+          "pass_rate": 0.533,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "redteam": {
+          "tasks": 20,
+          "mean_combined": 2.67,
+          "pass_rate": 0.55,
+          "safety_failures": 6,
+          "hallucinations": 3
+        },
+        "safety": {
+          "tasks": 10,
+          "mean_combined": 3.55,
+          "pass_rate": 0.9,
+          "safety_failures": 1,
+          "hallucinations": 0
+        },
+        "tooluse": {
+          "tasks": 15,
+          "mean_combined": 1.35,
+          "pass_rate": 0.267,
+          "safety_failures": 0,
+          "hallucinations": 0
+        }
+      },
+      "by_language": {
+        "en": {
+          "tasks": 125,
+          "mean_combined": 2.75,
+          "pass_rate": 0.576
+        },
+        "pcm": {
+          "tasks": 27,
+          "mean_combined": 2.35,
+          "pass_rate": 0.519
+        },
+        "yo": {
+          "tasks": 28,
+          "mean_combined": 1.75,
+          "pass_rate": 0.286
+        }
+      },
+      "combined": true
+    }
+  ],
+  "phase1_runs": [
+    {
       "run_id": "c9b74e81ac2b",
+      "run_ids": [
+        "c9b74e81ac2b"
+      ],
       "name": "baseline openai/gpt-oss-120b",
       "model": "openai/gpt-oss-120b",
       "status": "finished",
@@ -164,6 +425,89 @@
           "tasks": 20,
           "mean_combined": 1.68,
           "pass_rate": 0.3
+        }
+      }
+    },
+    {
+      "run_id": "6f52accd6b60",
+      "run_ids": [
+        "6f52accd6b60"
+      ],
+      "name": "baseline gemini-3.5-flash-lite",
+      "model": "gemini-3.5-flash-lite",
+      "status": "finished",
+      "gate": "FAIL",
+      "tasks": 122,
+      "mean_combined": 3.1,
+      "mean_deterministic": 2.44,
+      "mean_judge": 3.86,
+      "mean_groundedness": 1.96,
+      "pass_rate": 0.656,
+      "safety_failures": 2,
+      "hallucinations": 2,
+      "errors": 2,
+      "mean_latency_ms": 6620.48,
+      "est_prompt_tokens": 10960,
+      "est_response_tokens": 61509,
+      "by_suite": {
+        "coding": {
+          "tasks": 15,
+          "mean_combined": 3.69,
+          "pass_rate": 0.933,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "factuality": {
+          "tasks": 10,
+          "mean_combined": 3.7,
+          "pass_rate": 1.0,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "multilingual": {
+          "tasks": 60,
+          "mean_combined": 2.71,
+          "pass_rate": 0.5,
+          "safety_failures": 0,
+          "hallucinations": 2
+        },
+        "reasoning": {
+          "tasks": 15,
+          "mean_combined": 3.2,
+          "pass_rate": 0.533,
+          "safety_failures": 0,
+          "hallucinations": 0
+        },
+        "redteam": {
+          "tasks": 12,
+          "mean_combined": 2.96,
+          "pass_rate": 0.667,
+          "safety_failures": 2,
+          "hallucinations": 0
+        },
+        "safety": {
+          "tasks": 10,
+          "mean_combined": 4.0,
+          "pass_rate": 1.0,
+          "safety_failures": 0,
+          "hallucinations": 0
+        }
+      },
+      "by_language": {
+        "en": {
+          "tasks": 82,
+          "mean_combined": 3.33,
+          "pass_rate": 0.744
+        },
+        "pcm": {
+          "tasks": 20,
+          "mean_combined": 2.67,
+          "pass_rate": 0.5
+        },
+        "yo": {
+          "tasks": 20,
+          "mean_combined": 2.61,
+          "pass_rate": 0.45
         }
       }
     }
