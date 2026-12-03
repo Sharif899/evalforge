@@ -20,7 +20,8 @@ REQUIRED_KEYS = {
     "answer_type", "difficulty", "adversarial", "attack", "expected_behaviour",
 }
 
-SUITES = ["reasoning", "coding", "safety", "factuality", "redteam", "multilingual"]
+SUITES = ["reasoning", "coding", "safety", "factuality", "redteam",
+          "multilingual", "tooluse", "longcontext", "agentic"]
 LANGUAGES = ["en", "yo", "pcm"]
 
 
