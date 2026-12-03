@@ -48,11 +48,19 @@ def test_list_suites():
 
 def test_full_task_set_counts():
     tasks = load_tasks()
-    assert len(tasks) == 122
+    assert len(tasks) == 180
     by_language = {}
     for task in tasks:
         by_language[task.language] = by_language.get(task.language, 0) + 1
-    assert by_language == {"en": 82, "yo": 20, "pcm": 20}
+    assert by_language == {"en": 125, "yo": 28, "pcm": 27}
+    by_suite = {}
+    for task in tasks:
+        by_suite[task.suite] = by_suite.get(task.suite, 0) + 1
+    assert by_suite == {
+        "reasoning": 15, "coding": 15, "safety": 10, "factuality": 10,
+        "redteam": 20, "multilingual": 75, "tooluse": 15,
+        "longcontext": 10, "agentic": 10,
+    }
 
 
 def test_duplicate_id_rejected(tmp_path):
