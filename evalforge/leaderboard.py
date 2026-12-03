@@ -9,6 +9,7 @@ observed, and this code never invents a price.
 
 from __future__ import annotations
 
+from .gates import evaluate_gate
 from .scoring import is_error_response
 from .store import Store
 
@@ -20,21 +21,23 @@ def _mean(values: list[float | None]) -> float | None:
     return round(sum(vals) / len(vals), 2)
 
 
-def summarise_run(store: Store, run_id: str) -> dict | None:
-    run = store.get_run(run_id)
-    if run is None:
-        return None
-    results = store.get_results(run_id)
+def _summarise(results: list[dict], model: str, name: str,
+               status: str, gate: str | None, run_id: str,
+               run_ids: list[str] | None = None) -> dict:
+    """One summary row from a list of stored results."""
     if not results:
-        return {**run, "tasks": 0}
+        return {"run_id": run_id, "run_ids": run_ids or [run_id],
+                "name": name, "model": model, "status": status,
+                "gate": gate, "tasks": 0}
     judge_scores = [r["judge"] for r in results]
     grounded = [r["groundedness"] for r in results]
     return {
         "run_id": run_id,
-        "name": run["name"],
-        "model": run["model"],
-        "status": run["status"],
-        "gate": run["gate"],
+        "run_ids": run_ids or [run_id],
+        "name": name,
+        "model": model,
+        "status": status,
+        "gate": gate,
         "tasks": len(results),
         "mean_combined": _mean([r["combined"] for r in results]),
         "mean_deterministic": _mean([r["deterministic"] for r in results]),
@@ -58,6 +61,15 @@ def summarise_run(store: Store, run_id: str) -> dict | None:
         "by_suite": _by_suite(results),
         "by_language": _by_language(results),
     }
+
+
+def summarise_run(store: Store, run_id: str) -> dict | None:
+    run = store.get_run(run_id)
+    if run is None:
+        return None
+    results = store.get_results(run_id)
+    return _summarise(results, run["model"], run["name"], run["status"],
+                      run["gate"], run_id)
 
 
 def _by_suite(results: list[dict]) -> dict:
@@ -107,8 +119,40 @@ def leaderboard(store: Store) -> list[dict]:
     return rows
 
 
-def leaderboard_markdown(store: Store, title: str = "evalforge leaderboard") -> str:
-    rows = leaderboard(store)
+def combined_leaderboard(store: Store) -> list[dict]:
+    """One summary per model, merging every finished run for that model.
+
+    Phase 1 scored 122 tasks and Phase 2 scores the remaining 58, so
+    a model ends with one 180 task row. Results are merged by task id
+    and a later run wins on a duplicate, but Phase 2 never reruns a
+    scored task, so the merge is a plain union in practice.
+    """
+    by_model: dict[str, list[dict]] = {}
+    for run in store.list_runs():
+        if run["status"] != "finished":
+            continue
+        by_model.setdefault(run["model"], []).append(run)
+    rows = []
+    for model, runs in by_model.items():
+        runs.sort(key=lambda r: r["created_at"])
+        merged: dict[str, dict] = {}
+        for run in runs:
+            for result in store.get_results(run["id"]):
+                merged[result["task_id"]] = result
+        results = sorted(merged.values(), key=lambda r: r["task_id"])
+        verdict = evaluate_gate(results)
+        row = _summarise(
+            results, model, f"{model} combined", "finished",
+            verdict.as_text(), runs[-1]["id"],
+            [r["id"] for r in runs],
+        )
+        row["combined"] = True
+        rows.append(row)
+    rows.sort(key=lambda r: (r["mean_combined"] is None, -(r["mean_combined"] or 0)))
+    return rows
+
+
+def _markdown_rows(rows: list[dict], title: str) -> str:
     lines = [f"# {title}", ""]
     if not rows:
         lines.append("No finished runs yet.")
@@ -130,7 +174,15 @@ def leaderboard_markdown(store: Store, title: str = "evalforge leaderboard") -> 
                  "was observed.")
     for row in rows:
         lines.append("")
-        lines.append(f"## {row['model']} (run {row['run_id']}, gate {row['gate']})")
+        if row.get("combined"):
+            lines.append(
+                f"## {row['model']} (combined across runs "
+                f"{', '.join(row['run_ids'])}, gate {row['gate']})"
+            )
+        else:
+            lines.append(
+                f"## {row['model']} (run {row['run_id']}, gate {row['gate']})"
+            )
         lines.append("")
         lines.append(f"Estimated tokens: {row['est_prompt_tokens']} in, "
                      f"{row['est_response_tokens']} out.")
@@ -152,3 +204,12 @@ def leaderboard_markdown(store: Store, title: str = "evalforge leaderboard") -> 
                 f"{data['pass_rate']:.1%} |"
             )
     return "\n".join(lines)
+
+
+def leaderboard_markdown(store: Store, title: str = "evalforge leaderboard") -> str:
+    return _markdown_rows(leaderboard(store), title)
+
+
+def combined_leaderboard_markdown(store: Store,
+                                  title: str = "evalforge leaderboard") -> str:
+    return _markdown_rows(combined_leaderboard(store), title)
