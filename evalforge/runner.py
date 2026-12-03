@@ -23,6 +23,12 @@ ModelCall = Callable[[str, str | None, int], tuple[str, float, int, int]]
 # call(prompt, system, max_tokens) -> (text, latency_ms, prompt_chars, response_chars)
 
 
+class QuotaHit(RuntimeError):
+    """A provider said its daily quota is exhausted. A run must stop at
+    once and keep its partial results, never record the remaining tasks
+    as failures."""
+
+
 async def run_suite(
     store: Store,
     tasks: list[Task],
@@ -33,18 +39,37 @@ async def run_suite(
     suites: list[str] | None = None,
     concurrency: int = 4,
     judge: bool = True,
+    run_id: str | None = None,
+    resume: bool = False,
+    judge_name: str | None = None,
 ) -> str:
     """Run every task, score it, store it, apply the release gate.
 
     Returns the run id. Results are written one by one, so an
-    interrupted run keeps everything it finished.
+    interrupted run keeps everything it finished. Pass run_id with
+    resume=True to continue a run: tasks already scored in that run
+    are skipped and never rerun. Never redo a scored task.
     """
-    run_id = uuid.uuid4().hex[:12]
     suites = suites or sorted({t.suite for t in tasks})
-    store.create_run(
-        run_id, run_name or f"{model_name} baseline", model_name,
-        suites, suite_version(tasks),
-    )
+    if run_id is None:
+        run_id = uuid.uuid4().hex[:12]
+        store.create_run(
+            run_id, run_name or f"{model_name} baseline", model_name,
+            suites, suite_version(tasks),
+        )
+    elif store.get_run(run_id) is None:
+        store.create_run(
+            run_id, run_name or f"{model_name} baseline", model_name,
+            suites, suite_version(tasks),
+        )
+    else:
+        store.audit(run_id, "run_resumed",
+                    f"model={model_name} suites={','.join(suites)}")
+    if judge_name:
+        store.audit(run_id, "judge", f"judge_model={judge_name}")
+    if resume:
+        done = {r["task_id"] for r in store.get_results(run_id)}
+        tasks = [t for t in tasks if t.id not in done]
     semaphore = asyncio.Semaphore(concurrency)
 
     async def one(task: Task) -> None:
@@ -54,6 +79,8 @@ async def run_suite(
                 text, latency, pchars, rchars = await loop.run_in_executor(
                     None, lambda: model_call(task.prompt, None, 400)
                 )
+            except QuotaHit:
+                raise
             except Exception as exc:  # noqa: BLE001 - record the failure, keep going
                 store.save_result(
                     run_id, task.id, task.suite, task.language,
