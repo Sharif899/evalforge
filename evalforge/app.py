@@ -14,7 +14,12 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 
 from . import __version__
-from .leaderboard import leaderboard, leaderboard_markdown, summarise_run
+from .leaderboard import (
+    combined_leaderboard,
+    leaderboard,
+    leaderboard_markdown,
+    summarise_run,
+)
 from .models import get_client
 from .runner import run_sync
 from .store import Store
@@ -192,7 +197,9 @@ def get_leaderboard_markdown() -> HTMLResponse:
 
 @app.get("/", response_class=HTMLResponse)
 def home() -> str:
-    rows = leaderboard(_store())
+    # One row per model, merging Phase 1 and Phase 2 runs, so a visitor
+    # sees the full 180 task picture instead of one run at a time.
+    rows = combined_leaderboard(_store())
     body_rows = "".join(
         f"<tr><td>{r['model']}</td><td>{r['tasks']}</td>"
         f"<td>{r['mean_combined']}</td><td>{r['pass_rate']:.1%}</td>"
