@@ -34,7 +34,7 @@ def test_suites_lists_core_suites(client):
 def test_tasks_filter(client):
     response = client.get("/tasks", params={"suite": "redteam"})
     assert response.status_code == 200
-    assert len(response.json()["tasks"]) == 12
+    assert len(response.json()["tasks"]) == 20
 
 
 def test_leaderboard_empty(client):
