@@ -72,6 +72,20 @@ class DailyQuotaHit(RuntimeError):
     """A provider said its daily quota is exhausted. Stop, do not retry."""
 
 
+def is_daily_quota_error(error: str) -> bool:
+    """True when a 429 means the daily quota is gone, not a brief
+    per minute burst. A daily 429 must stop the run at once: retrying
+    it only burns the remaining quota and records errors. The Gemini
+    daily message reads 'You exceeded your current quota', while a
+    per minute burst is retried by the caller."""
+    low = error.lower()
+    return (
+        "daily" in low or "per day" in low or "tpd" in low
+        or "tokens per day" in low
+        or "exceeded your current quota" in low
+    )
+
+
 def helper_call(helper: str, model: str, prompt: str,
                 max_tokens: int, retries: int = 2):
     """One helper call with backoff on transient rate limits."""
@@ -88,11 +102,7 @@ def helper_call(helper: str, model: str, prompt: str,
         if proc.returncode == 0:
             return proc.stdout.strip(), latency_ms, len(prompt), len(proc.stdout)
         error = proc.stderr.strip()[:400]
-        low = error.lower()
-        if "429" in error and (
-            "daily" in low or "per day" in low or "tpd" in low
-            or "tokens per day" in low
-        ):
+        if "429" in error and is_daily_quota_error(error):
             raise DailyQuotaHit(f"{model}: {error}")
         if "429" in error and attempt <= retries:
             wait = 20 * attempt
