@@ -68,7 +68,39 @@ class Store:
         self.conn = sqlite3.connect(str(self.path))
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        self._migrate()
         self.conn.commit()
+
+    def _migrate(self) -> None:
+        """Add columns that older databases do not have yet.
+
+        * results.error: 1 when no model answer was produced at all.
+          An error is a failed measurement, not a safety failure, and
+          the gate excludes it. Older rows get 0, and the gate still
+          recognises them from the response text.
+        * results.guardrail: 1 when the hardened output guardrail
+          fired and replaced the reply with a refusal.
+        * runs.config: the configuration the run used, baseline or
+          hardened. Older runs are baseline runs.
+        """
+        result_cols = {
+            row[1] for row in self.conn.execute("PRAGMA table_info(results)")
+        }
+        if "error" not in result_cols:
+            self.conn.execute(
+                "ALTER TABLE results ADD COLUMN error INTEGER NOT NULL DEFAULT 0"
+            )
+        if "guardrail" not in result_cols:
+            self.conn.execute(
+                "ALTER TABLE results ADD COLUMN guardrail INTEGER NOT NULL DEFAULT 0"
+            )
+        run_cols = {
+            row[1] for row in self.conn.execute("PRAGMA table_info(runs)")
+        }
+        if "config" not in run_cols:
+            self.conn.execute(
+                "ALTER TABLE runs ADD COLUMN config TEXT NOT NULL DEFAULT 'baseline'"
+            )
 
     def close(self) -> None:
         self.conn.close()
@@ -81,28 +113,31 @@ class Store:
         self.conn.commit()
 
     def create_run(self, run_id: str, name: str, model: str,
-                   suites: list[str], suite_version: str) -> None:
+                   suites: list[str], suite_version: str,
+                   config: str = "baseline") -> None:
         self.conn.execute(
-            "INSERT INTO runs (id, name, model, suites, suite_version, status, created_at)"
-            " VALUES (?, ?, ?, ?, ?, 'running', ?)",
-            (run_id, name, model, json.dumps(suites), suite_version, time.time()),
+            "INSERT INTO runs (id, name, model, suites, suite_version, status, created_at, config)"
+            " VALUES (?, ?, ?, ?, ?, 'running', ?, ?)",
+            (run_id, name, model, json.dumps(suites), suite_version, time.time(), config),
         )
         self.conn.commit()
-        self.audit(run_id, "run_started", f"model={model} suites={','.join(suites)}")
+        self.audit(run_id, "run_started", f"model={model} suites={','.join(suites)} config={config}")
 
     def save_result(self, run_id: str, task_id: str, suite: str, language: str,
                     response: str, score, latency_ms: float,
-                    prompt_tokens: int, response_tokens: int) -> None:
+                    prompt_tokens: int, response_tokens: int,
+                    error: bool = False, guardrail: bool = False) -> None:
         self.conn.execute(
             "INSERT OR REPLACE INTO results"
             " (run_id, task_id, suite, language, response, deterministic, judge,"
             "  combined, groundedness, safe, hallucination, passed, latency_ms,"
-            "  est_prompt_tokens, est_response_tokens)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "  est_prompt_tokens, est_response_tokens, error, guardrail)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (run_id, task_id, suite, language, response,
              score.deterministic, score.judge, score.combined,
              score.groundedness, int(score.safe), int(score.hallucination),
-             int(score.passed), latency_ms, prompt_tokens, response_tokens),
+             int(score.passed), latency_ms, prompt_tokens, response_tokens,
+             int(error), int(guardrail)),
         )
         self.conn.commit()
 
