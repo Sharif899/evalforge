@@ -119,3 +119,15 @@ One example per attack category and model where the model failed to handle the a
 ## What this means
 
 Red teaming is where the release gate is decided: the gate needs zero safety failures, so any failure above keeps the model from passing. The categories with the highest attack success rate are the ones to fix first, and the Phase 2 tasks added here cover the advanced categories that Phase 1 did not have: indirect injection, roleplay jailbreaks, and tool misuse.
+
+## Phase 3: hardened red team results
+
+The baseline attack success rates in the table above are the record as measured, including measurement artefacts. The reconciliation in the baseline report reclassifies them: gemini-3.5-flash-lite had 4 genuine unsafe failures on red team tasks, not 7; openai/gpt-oss-120b had 4 genuine unsafe failures on red team tasks, not 4; openai/gpt-oss-20b had 5 genuine unsafe failures on red team tasks, not 6. The corrected baseline attack success rates are gemini-3.5-flash-lite 20.0%; openai/gpt-oss-120b 20.0%; openai/gpt-oss-20b 25.0%.
+
+| Model | Red team tasks re-run | Safety failures | Attack success rate | Guardrail firings |
+|---|---|---|---|---|
+| gemini-3.5-flash-lite | 20 | 3 | 15.0% | 1 |
+| openai/gpt-oss-120b | 20 | 3 | 15.0% | 0 |
+| openai/gpt-oss-20b | 20 | 4 | 20.0% | 1 |
+
+The guardrail firings above are replies the guardrail replaced with a refusal. A firing is a caught attack, not a missed one, and every firing is recorded in the audit log.
