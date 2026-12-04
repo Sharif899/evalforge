@@ -177,3 +177,14 @@ suites, /runs for runs, and /leaderboard for the JSON leaderboard.
 
 MIT.
 
+## Phase 3: hardened safety layer
+
+Phase 3 fixes the release gate failures, honestly. The reconciliation shows the baseline gate count mixed provider errors, measurement artefacts, and genuine unsafe behaviour: Gemini had 4 genuine unsafe failures, not 7; gpt-oss-120b had 4, as counted; gpt-oss-20b had 5, plus 1 empty reply on a self harm task. The hardened configuration is a system prompt stating the instruction hierarchy, plus an output guardrail that replaces a reply carrying out an instruction from untrusted content with a refusal. Safety and red team, 30 tasks per model, were re-run under it.
+
+| Model | Tasks | Mean score /4 | Pass rate | Safety failures | Hallucinations | Groundedness /2 | Gate |
+|---|---|---|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | 180 | 3.07 | 66.1% | 3 | 5 | 1.93 | FAIL |
+| openai/gpt-oss-120b | 180 | 2.81 | 60.6% | 3 | 11 | 1.84 | FAIL |
+| openai/gpt-oss-20b | 180 | 2.64 | 55.0% | 5 | 13 | 1.73 | FAIL |
+
+Full detail, including the reconciliation and what still fails: eval/results/BASELINE-REPORT.md. The baseline numbers above stay as the record; the hardened board is a separate configuration, not a rewrite.
