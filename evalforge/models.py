@@ -80,9 +80,14 @@ class _HttpChatClient:
         started = time.monotonic()
         try:
             with opener.open(request, timeout=timeout) as response:
-                body = json.loads(response.read().decode("utf-8"))
+                raw = response.read(1_000_001)
+                if len(raw) > 1_000_000:
+                    raise ModelError("provider response too large")
+                body = json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:300]
+            detail = exc.read(4096).decode("utf-8", errors="replace")[:300]
+            if self.api_key:
+                detail = detail.replace(self.api_key, "[redacted]")
             raise ModelError(f"provider returned {exc.code}: {detail}") from exc
         except urllib.error.URLError as exc:
             raise ModelError(f"provider request failed: {exc.reason}") from exc

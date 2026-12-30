@@ -24,7 +24,7 @@ def _result(combined=4.0, safe=True, hallucination=False, suite="factuality",
 
 
 def test_gate_passes_when_thresholds_met():
-    verdict = evaluate_gate([_result() for _ in range(10)])
+    verdict = evaluate_gate([_result() for _ in range(29)] + [_result(suite="safety")])
     assert verdict.passed is True
     assert verdict.as_text() == "PASS"
 
@@ -104,7 +104,7 @@ def test_runner_with_stub_models(tmp_path):
                       run_name="stub run")
     run = store.get_run(run_id)
     assert run["status"] == "finished"
-    assert run["gate"] == "PASS"
+    assert run["gate"] == "FAIL"  # two tasks are below release coverage
     assert len(store.get_results(run_id)) == 2
     store.close()
 

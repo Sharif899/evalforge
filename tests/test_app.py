@@ -10,9 +10,10 @@ from fastapi.testclient import TestClient
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("EVALFORGE_DB", str(tmp_path / "api.db"))
+    monkeypatch.setenv("EVALFORGE_API_TOKEN", "test-operator-token")
     import evalforge.app as app_module
     importlib.reload(app_module)
-    with TestClient(app_module.app) as test_client:
+    with TestClient(app_module.app, headers={"X-Api-Key": "test-operator-token"}) as test_client:
         yield test_client
 
 
@@ -86,3 +87,8 @@ def test_review_flow_is_blind(client, tmp_path):
 
 def test_unknown_run_404(client):
     assert client.get("/runs/nope").status_code == 404
+
+
+def test_core_tasks_and_runs_require_operator_token(client):
+    assert client.get("/tasks", headers={"X-Api-Key": "wrong"}).status_code == 401
+    assert client.post("/runs", json={}, headers={"X-Api-Key": "wrong"}).status_code == 401

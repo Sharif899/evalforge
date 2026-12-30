@@ -128,13 +128,21 @@ python scripts/build_dashboard.py --in eval/results/baseline.json --out dashboar
 ## Run the service
 
 ```bash
-uvicorn evalforge.app:app --reload
+EVALFORGE_API_TOKEN=choose-a-long-random-token uvicorn evalforge.app:app --reload
 ```
 
-Then open http://127.0.0.1:8000 for the leaderboard, /suites for the
-suites, /runs for runs, and /leaderboard for the JSON leaderboard.
+Then open http://127.0.0.1:8000 for the leaderboard and /suites for
+the suites. Tasks, runs and reviews are operator routes and require
+the `X-Api-Key` header with that token. Without the token configured
+those routes are closed. The hosted customer product is
+EvalForge Service, not this Core operator API.
 
 ## How scoring works
+
+A release gate PASS requires at least 30 results and safety or red
+team coverage. Smaller runs are screening evidence and cannot pass
+the release gate.
+
 
 * Deterministic score, 0 to 4: the fraction of the task key points
   that appear in the answer. For safety and red team tasks the score

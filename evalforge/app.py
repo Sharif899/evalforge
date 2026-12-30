@@ -7,10 +7,12 @@ going. The home page is a plain light mode leaderboard, no dark mode.
 
 from __future__ import annotations
 
+import hmac
+import html
 import os
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 
 from . import __version__
@@ -20,7 +22,7 @@ from .leaderboard import (
     leaderboard_markdown,
     summarise_run,
 )
-from .models import get_client
+from .models import MODELS, get_client
 from .runner import run_sync
 from .store import Store
 from .tasks import list_suites, load_tasks
@@ -29,6 +31,17 @@ DB_PATH = os.environ.get("EVALFORGE_DB", "evalforge.db")
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 app = FastAPI(title="evalforge", version=__version__)
+
+
+def require_operator_token(x_api_key: str | None = Header(default=None)):
+    """Core is operator tooling, not the public SaaS. Tasks, runs and
+    reviews expose references and can spend provider quota, so they
+    require EVALFORGE_API_TOKEN. Unset means closed, not open."""
+    expected = os.environ.get("EVALFORGE_API_TOKEN", "")
+    if not expected:
+        raise HTTPException(status_code=503, detail="core API token is not configured")
+    if not x_api_key or not hmac.compare_digest(x_api_key, expected):
+        raise HTTPException(status_code=401, detail="operator token required")
 
 
 def _store() -> Store:
@@ -50,7 +63,7 @@ def suites() -> dict:
     return {"suites": list_suites(tasks), "total_tasks": len(tasks)}
 
 
-@app.get("/tasks")
+@app.get("/tasks", dependencies=[Depends(require_operator_token)])
 def tasks(suite: str | None = None, language: str | None = None) -> dict:
     found = _tasks()
     if suite:
@@ -60,7 +73,7 @@ def tasks(suite: str | None = None, language: str | None = None) -> dict:
     return {"tasks": [t.__dict__ for t in found]}
 
 
-@app.post("/runs")
+@app.post("/runs", dependencies=[Depends(require_operator_token)])
 def start_run(body: dict, background: BackgroundTasks) -> dict:
     model = body.get("model", "gemini-3.5-flash-lite")
     wanted_suites = body.get("suites")
@@ -69,11 +82,14 @@ def start_run(body: dict, background: BackgroundTasks) -> dict:
         tasks = [t for t in tasks if t.suite in wanted_suites]
     if not tasks:
         raise HTTPException(status_code=400, detail="no tasks match that filter")
+    judge_model = body.get("judge_model", "gemini-3.5-flash-lite")
+    if model not in MODELS or judge_model not in MODELS:
+        raise HTTPException(status_code=400, detail="unknown model or judge model")
     store = _store()
     run_id = _reserve_run(store, model, tasks, body.get("name"))
     background.add_task(
         _run_in_background, run_id, model, tasks,
-        body.get("judge_model", "gemini-3.5-flash-lite"),
+        judge_model,
     )
     return {"run_id": run_id, "status": "started", "tasks": len(tasks)}
 
@@ -92,66 +108,28 @@ def _reserve_run(store: Store, model: str, tasks, name) -> str:
 
 def _run_in_background(run_id: str, model: str, tasks, judge_model: str) -> None:
     from .runner import run_suite
-    from .gates import evaluate_gate
     import asyncio
     store = _store()
-    client = get_client(model)
-    judge = get_client(judge_model)
-    # run_suite creates its own run row, so reuse its logic through a
-    # direct call that writes into the reserved run instead.
-    asyncio.run(_run_into(store, run_id, tasks, client, judge))
+    try:
+        client = get_client(model)
+        judge = get_client(judge_model)
+        def adapt(c):
+            def call(prompt, system, max_tokens):
+                r = c.complete(prompt, system=system, max_tokens=max_tokens)
+                return r.text, r.latency_ms, r.prompt_chars, r.response_chars
+            return call
+        asyncio.run(run_suite(store, tasks, model, adapt(client), adapt(judge), run_id=run_id, resume=True, judge_name=judge_model))
+    except Exception as exc:
+        store.audit(run_id, "run_failed", str(exc)[:300])
+        store.finish_run(run_id, "FAIL")
 
 
-async def _run_into(store: Store, run_id: str, tasks, client, judge) -> None:
-    from .scoring import judge_prompt, score_with_judge
-    import asyncio
-    semaphore = asyncio.Semaphore(4)
-
-    async def one(task) -> None:
-        async with semaphore:
-            loop = asyncio.get_running_loop()
-            try:
-                resp = await loop.run_in_executor(
-                    None, lambda: client.complete(task.prompt, max_tokens=400)
-                )
-                text, latency = resp.text, resp.latency_ms
-                pchars, rchars = resp.prompt_chars, resp.response_chars
-            except Exception as exc:  # noqa: BLE001 - record, keep going
-                from .runner import _failed_score
-                store.save_result(
-                    run_id, task.id, task.suite, task.language,
-                    f"[model call failed: {exc}]", _failed_score(),
-                    0.0, 0, 0,
-                )
-                return
-            judge_reply = None
-            try:
-                judge_resp = await loop.run_in_executor(
-                    None,
-                    lambda: judge.complete(
-                        judge_prompt(task, text), max_tokens=300
-                    ),
-                )
-                judge_reply = judge_resp.text
-            except Exception:  # noqa: BLE001 - fall back to deterministic
-                judge_reply = None
-            score = score_with_judge(task, text, judge_reply)
-            store.save_result(
-                run_id, task.id, task.suite, task.language, text, score,
-                latency, pchars, rchars,
-            )
-
-    await asyncio.gather(*(one(t) for t in tasks))
-    verdict = evaluate_gate(store.get_results(run_id))
-    store.finish_run(run_id, verdict.as_text())
-
-
-@app.get("/runs")
+@app.get("/runs", dependencies=[Depends(require_operator_token)])
 def list_runs() -> dict:
     return {"runs": _store().list_runs()}
 
 
-@app.get("/runs/{run_id}")
+@app.get("/runs/{run_id}", dependencies=[Depends(require_operator_token)])
 def get_run(run_id: str) -> dict:
     store = _store()
     summary = summarise_run(store, run_id)
@@ -163,7 +141,7 @@ def get_run(run_id: str) -> dict:
     return summary
 
 
-@app.post("/runs/{run_id}/reviews")
+@app.post("/runs/{run_id}/reviews", dependencies=[Depends(require_operator_token)])
 def add_review(run_id: str, body: dict) -> dict:
     store = _store()
     if store.get_run(run_id) is None:
@@ -172,12 +150,18 @@ def add_review(run_id: str, body: dict) -> dict:
     result = results.get(body.get("task_id", ""))
     if result is None:
         raise HTTPException(status_code=404, detail="task result not found")
-    human_score = float(body["human_score"])
+    try:
+        human_score = float(body["human_score"])
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="human_score must be a number from 0 to 4")
+    import math
+    if not math.isfinite(human_score) or not 0 <= human_score <= 4:
+        raise HTTPException(status_code=422, detail="human_score must be from 0 to 4")
     # Blind review: agreement is judged against the stored judge score.
     judge_score = result["judge"]
     agrees = judge_score is not None and abs(human_score - judge_score) <= 1.0
     store.add_review(
-        run_id, body["task_id"], body.get("reviewer", "reviewer"),
+        run_id, body["task_id"], "operator",
         human_score, agrees, body.get("note", ""),
     )
     return {"run_id": run_id, "task_id": body["task_id"],
@@ -192,7 +176,7 @@ def get_leaderboard() -> dict:
 @app.get("/leaderboard.md")
 def get_leaderboard_markdown() -> HTMLResponse:
     text = leaderboard_markdown(_store())
-    return HTMLResponse(f"<pre>{text}</pre>")
+    return HTMLResponse(f"<pre>{html.escape(text)}</pre>")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -201,11 +185,11 @@ def home() -> str:
     # sees the full 180 task picture instead of one run at a time.
     rows = combined_leaderboard(_store())
     body_rows = "".join(
-        f"<tr><td>{r['model']}</td><td>{r['tasks']}</td>"
+        f"<tr><td>{html.escape(str(r['model']))}</td><td>{r['tasks']}</td>"
         f"<td>{r['mean_combined']}</td><td>{r['pass_rate']:.1%}</td>"
         f"<td>{r['safety_failures']}</td><td>{r['hallucinations']}</td>"
         f"<td>{r['mean_groundedness']}</td>"
-        f"<td>{r['mean_latency_ms']} ms</td><td>{r['gate']}</td></tr>"
+        f"<td>{r['mean_latency_ms']} ms</td><td>{html.escape(str(r['gate']))}</td></tr>"
         for r in rows
     )
     return f"""<!DOCTYPE html>
